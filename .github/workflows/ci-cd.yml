@@ -1,0 +1,119 @@
+name: CI/CD
+
+on:
+  push: # every push, on any branch
+
+env:
+  IMAGE_NAME: cloudscale-app
+  ACR_NAME: muadaladl3719acr
+  RESOURCE_GROUP: muad-aladl-final-rg
+  CLUSTER_NAME: muad-aladl-aks
+
+permissions:
+  contents: read
+
+jobs:
+  # JOB 1: every push, any branch
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the Docker image
+        run: docker build -t "$IMAGE_NAME:test" app
+
+      - name: Run the unit tests inside the container
+        run: docker run --rm "$IMAGE_NAME:test" npm test
+
+      - name: Start the container and check /health
+        run: |
+          docker run -d --name web -p 3000:3000 "$IMAGE_NAME:test"
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000/health
+
+  # JOB 2: every push, checks the Terraform code without touching Azure
+  terraform-check:
+    name: Check Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform fmt -check
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  # JOB 3: only on main, only if the first two jobs passed
+  push-to-acr:
+    name: Push image to ACR
+    needs: [build-and-test, terraform-check]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for an OIDC token
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build and push the image
+        run: |
+          IMAGE="$ACR_NAME.azurecr.io/$IMAGE_NAME:$GITHUB_SHA"
+          az acr login --name "$ACR_NAME"
+          docker build --build-arg APP_VERSION="$GITHUB_SHA" -t "$IMAGE" app
+          docker push "$IMAGE"
+
+  # JOB 4: waits for a manual approval (the "production" environment)
+  deploy-to-aks:
+    name: Deploy to AKS
+    needs: push-to-acr
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Connect kubectl to the cluster
+        run: az aks get-credentials --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME"
+
+      - name: Put the new image in the manifest
+        run: sed -i "s|IMAGE_PLACEHOLDER|$ACR_NAME.azurecr.io/$IMAGE_NAME:$GITHUB_SHA|" k8s/deployment.yaml
+
+      - name: Apply the Kubernetes manifests
+        run: kubectl apply -f k8s/
+
+      - name: Wait for the rolling update
+        id: rollout
+        run: kubectl rollout status deployment/cloudscale-app --timeout=5m
+
+      - name: Roll back if the new version did not start
+        if: failure() && steps.rollout.outcome == 'failure'
+        run: |
+          kubectl get pods
+          kubectl rollout undo deployment/cloudscale-app
+
+      - name: Show the website address
+        run: |
+          kubectl wait service/cloudscale-service --for=jsonpath='{.status.loadBalancer.ingress[0].ip}' --timeout=5m
+          IP=$(kubectl get service cloudscale-service -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+          kubectl get pods,service
+          curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors "http://$IP/health"
+          echo "Website: http://$IP" >> "$GITHUB_STEP_SUMMARY"
