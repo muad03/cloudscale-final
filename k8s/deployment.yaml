@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudscale-app
+  labels:
+    app: cloudscale-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: cloudscale-app # must match the pod label below
+  template:
+    metadata:
+      labels:
+        app: cloudscale-app
+    spec:
+      containers:
+        - name: cloudscale-app
+          # The pipeline replaces IMAGE_PLACEHOLDER with <acr>/cloudscale-app:<commit id>
+          image: IMAGE_PLACEHOLDER
+          ports:
+            - containerPort: 3000
+          resources:
+            requests: # reserved for the pod
+              cpu: 100m
+              memory: 64Mi
+            limits: # the pod cannot use more than this
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe: # ready for visitors?
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe: # still working? if not, restart the container
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
