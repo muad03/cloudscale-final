@@ -7,7 +7,7 @@ variable "student_name" {
 variable "location" {
   description = "Azure region (must be allowed by the Azure for Students policy)"
   type        = string
-  default     = "polandcentral"
+  default     = "denmarkeast"
 }
 
 variable "acr_name" {

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Segoe UI, Arial, sans-serif" font-size="15">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#334"/></marker></defs>
+  <rect width="1000" height="560" fill="#fff"/>
+  <g fill="#f3f6fa" stroke="#9aa9bb"><rect x="190" y="30" width="250" height="370" rx="8"/><rect x="500" y="30" width="480" height="422" rx="8"/></g>
+  <rect x="530" y="210" width="420" height="220" rx="8" fill="#e6eefb" stroke="#4a78c2"/>
+  <g font-weight="600"><text x="205" y="55">GitHub Actions</text><text x="515" y="55">Azure: muad-aladl-final-rg</text><text x="545" y="235">AKS: muad-aladl-aks (2 nodes)</text></g>
+  <g fill="#fff" stroke="#556">
+    <rect x="20" y="85" width="130" height="50" rx="6"/><rect x="210" y="75" width="210" height="70" rx="6"/><rect x="210" y="175" width="210" height="50" rx="6"/>
+    <rect x="210" y="255" width="210" height="50" rx="6" fill="#fff4d6"/><rect x="210" y="335" width="210" height="50" rx="6"/>
+    <rect x="530" y="85" width="260" height="60" rx="6"/><rect x="560" y="255" width="110" height="60" rx="6"/><rect x="685" y="255" width="110" height="60" rx="6"/><rect x="810" y="255" width="110" height="60" rx="6"/>
+    <rect x="560" y="355" width="360" height="50" rx="6"/><rect x="560" y="470" width="360" height="45" rx="6"/><rect x="210" y="470" width="210" height="45" rx="6"/><rect x="20" y="470" width="130" height="45" rx="6"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="85" y="115">git push</text><text x="315" y="105">1. Build and test image</text><text x="315" y="127">Check Terraform</text><text x="315" y="205">2. Push image to ACR</text>
+    <text x="315" y="285">3. Manual approval</text><text x="315" y="365">4. Deploy to AKS</text><text x="660" y="110">ACR: muadaladl3719acr</text><text x="660" y="132" fill="#556">image tag = commit id</text>
+    <text x="615" y="282">Pod 1</text><text x="740" y="282">Pod 2</text><text x="865" y="282">Pod 3</text>
+    <g fill="#556" font-size="13"><text x="615" y="302">:3000 /health</text><text x="740" y="302">:3000 /health</text><text x="865" y="302">:3000 /health</text></g>
+    <text x="740" y="385">Service: LoadBalancer, port 80</text><text x="740" y="498">Terraform state (separate resource group)</text><text x="315" y="490">Terraform apply</text><text x="315" y="507" font-size="12" fill="#556">creates ACR, AKS and roles</text><text x="85" y="498">User browser</text>
+  </g>
+  <g stroke="#334" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M150 110H208"/><path d="M315 145V173"/><path d="M315 225V253"/><path d="M315 305V333"/>
+    <path d="M420 200H470V115H528"/><path d="M420 360H480V320H528"/><path d="M660 145V208"/>
+    <path d="M615 355V317"/><path d="M740 355V317"/><path d="M865 355V317"/>
+    <path d="M85 470V440H740V407"/><path d="M420 492H558"/>
+  </g>
+  <text x="672" y="183" fill="#334" font-size="13">pull image (AcrPull role, no secret)</text>
+  <text x="95" y="432" fill="#334" font-size="13">http://public IP</text>
+</svg>
