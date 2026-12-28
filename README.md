@@ -13,7 +13,7 @@ A Node.js web app that is built, tested and deployed to Azure automatically:
 - **Docker** packages the app into an image.
 - **Azure Container Registry (ACR)** stores the image.
 - **Terraform** creates the Azure infrastructure.
-- **Azure Kubernetes Service (AKS)** runs 3 copies of the app on 2 nodes.
+- **Azure Kubernetes Service (AKS)** runs 3 copies of the app, divided between 2 nodes.
 - **GitHub Actions** runs the pipeline and waits for a manual approval before it deploys.
 
 ## Architecture
@@ -58,6 +58,8 @@ terraform init
 terraform plan
 terraform apply
 ```
+
+The default region is Denmark East, because `Standard_B2s` was available to this student subscription only there. To change it, set `location` in `terraform/variables.tf`.
 
 ### 3. GitHub
 

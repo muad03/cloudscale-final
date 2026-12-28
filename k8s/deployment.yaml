@@ -14,6 +14,16 @@ spec:
       labels:
         app: cloudscale-app
     spec:
+      topologySpreadConstraints: # divide the pods between the 2 nodes
+        - maxSkew: 1 # one node can have at most 1 pod more than the other
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor # do not count a node that is down
+          labelSelector:
+            matchLabels:
+              app: cloudscale-app
+          matchLabelKeys: # count only the pods of the new version during an update
+            - pod-template-hash
       containers:
         - name: cloudscale-app
           # The pipeline replaces IMAGE_PLACEHOLDER with <acr>/cloudscale-app:<commit id>
