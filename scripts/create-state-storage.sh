@@ -3,7 +3,7 @@
 # Creates the storage account that keeps the Terraform state file.
 set -euo pipefail
 
-LOCATION="${1:-polandcentral}"
+LOCATION="${1:-denmarkeast}"
 RESOURCE_GROUP="muad-aladl-tfstate-rg"
 STORAGE_ACCOUNT="tfstatemuad3719"
 
